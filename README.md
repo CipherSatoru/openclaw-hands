@@ -206,6 +206,14 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 Pull requests welcome! Please open an issue first to discuss major changes.
 
+## Author
+
+**Moses Kamau** ([@CipherSatoru](https://github.com/CipherSatoru))
+- Instagram: [@krom_yuta](https://instagram.com/krom_yuta)
+
 ## Acknowledgments
 
 Built for the [OpenClaw](https://github.com/openclaw) AI agent platform.
+
+---
+If you find this useful, give it a star and follow me on [Instagram](https://instagram.com/krom_yuta)!
