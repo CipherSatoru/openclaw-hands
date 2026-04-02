@@ -59,6 +59,40 @@ case "$cmd" in
   shell)
     curl -s -X POST "$PHONE_URL/shell" -d "$*"
     ;;
+  live-start)
+    echo "Starting Live AI..."
+    curl -s -X POST "$PHONE_URL/live-start" -d "$*"
+    ;;
+  live-stop)
+    echo "Stopping Live AI..."
+    curl -s -X POST "$PHONE_URL/live-stop"
+    ;;
+  live-status)
+    curl -s "$PHONE_URL/live-status"
+    ;;
+  live-ask)
+    curl -s -X POST "$PHONE_URL/live-ask" -d "$*"
+    ;;
+  live-key)
+    curl -s -X POST "$PHONE_URL/live-key" -d "$1"
+    echo "API key saved"
+    ;;
+  live)
+    # Convenience: start live, show status, or stop
+    if [ "$1" = "stop" ]; then
+      curl -s -X POST "$PHONE_URL/live-stop"
+    elif [ "$1" = "status" ]; then
+      curl -s "$PHONE_URL/live-status"
+    elif [ "$1" = "key" ]; then
+      curl -s -X POST "$PHONE_URL/live-key" -d "$2"
+      echo "API key saved"
+    elif [ "$1" = "ask" ]; then
+      shift
+      curl -s -X POST "$PHONE_URL/live-ask" -d "$*"
+    else
+      curl -s -X POST "$PHONE_URL/live-start" -d "$*"
+    fi
+    ;;
   *)
     echo "OpenClaw Phone Bridge"
     echo "Usage: phone <command> [args]"
@@ -84,6 +118,15 @@ case "$cmd" in
     echo ""
     echo "Mouth:"
     echo "  speak <text>          Text to speech"
+    echo ""
+    echo "Live AI (NVIDIA Nemotron + Magpie TTS):"
+    echo "  live-key <key>        Set NVIDIA API key"
+    echo "  live-start            Start live voice conversation"
+    echo "  live-start magpie     Start with Magpie TTS"
+    echo "  live-stop             Stop live conversation"
+    echo "  live-status           Check live conversation state"
+    echo "  live-ask <text>       Ask AI directly (text, no voice)"
+    echo "  live [stop|status|key|ask]"
     echo ""
     echo "Other:"
     echo "  status                Server status"

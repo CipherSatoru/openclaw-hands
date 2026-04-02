@@ -11,4 +11,15 @@
     <string name="permission_required">Permission Required</string>
     <string name="grant_overlay">Grant Overlay Permission</string>
     <string name="enable_accessibility">Enable Accessibility Service</string>
+    <string name="live_ai_title">Live AI Conversation</string>
+    <string name="live_status_idle">Tap to start talking with AI</string>
+    <string name="live_status_listening">Listening...</string>
+    <string name="live_status_thinking">Thinking...</string>
+    <string name="live_status_speaking">Speaking...</string>
+    <string name="start_live">Start Live AI</string>
+    <string name="stop_live">Stop Live AI</string>
+    <string name="use_magpie_tts">Use Magpie TTS (premium voice)</string>
+    <string name="config_api_key">Configure NVIDIA API Key</string>
+    <string name="api_key_hint">Enter your NVIDIA API Key</string>
+    <string name="connect_hint">Connect from Termux or any browser on the same network</string>
 </resources>

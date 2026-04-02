@@ -3,9 +3,14 @@ set -e
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ANDROID_HOME="/usr/lib/android-sdk"
-BUILD_TOOLS="$ANDROID_HOME/build-tools/30.0.3"
-PLATFORM="$ANDROID_HOME/platforms/android-30/android.jar"
+BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+PLATFORM="$ANDROID_HOME/platforms/android-29/android.jar"
 PACKAGE="com.openclaw.hands"
+
+# Check for platform
+if [ ! -f "$PLATFORM" ]; then
+    PLATFORM=$(ls "$ANDROID_HOME/platforms/"*/android.jar 2>/dev/null | head -1)
+fi
 
 GEN_DIR="$PROJECT_DIR/gen"
 OBJ_DIR="$PROJECT_DIR/build/obj"
@@ -16,6 +21,8 @@ APK_FINAL="$PROJECT_DIR/openclaw-hands.apk"
 
 echo "=== OpenClaw Hands Build ==="
 echo "ANDROID_HOME: $ANDROID_HOME"
+echo "BUILD_TOOLS: $BUILD_TOOLS"
+echo "PLATFORM: $PLATFORM"
 
 rm -rf "$GEN_DIR" "$OBJ_DIR" "$OUT_DIR"
 mkdir -p "$GEN_DIR" "$OBJ_DIR" "$OUT_DIR" "$GEN_DIR/com/openclaw/hands"
@@ -57,20 +64,17 @@ javac \
 
 # Step 4: Create dex
 echo "[4/7] Creating dex files..."
-CLASS_FILES=$(find "$OBJ_DIR/classes" -name "*.class" | tr '\n' ' ')
-
-java -jar /tmp/r8.jar \
-    d8 \
+"$BUILD_TOOLS/d8" \
     --release \
     --output "$OBJ_DIR" \
     --lib "$PLATFORM" \
-    $CLASS_FILES
+    $(find "$OBJ_DIR/classes" -name "*.class" | tr '\n' ' ')
 
 # Step 5: Build APK
 echo "[5/7] Building APK..."
 cp "$OBJ_DIR/resources.apk" "$APK_UNSIGNED"
 cd "$OBJ_DIR"
-zip -j "$APK_UNSIGNED" "$OBJ_DIR/classes.dex"
+zip -j "$APK_UNSIGNED" classes.dex
 
 # Step 6: Zipalign
 echo "[6/7] Aligning APK..."

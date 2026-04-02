@@ -1,0 +1,209 @@
+========================================
+OPENCLAW HANDS - PROJECT STATUS NOTES
+========================================
+Date: 2026-03-30
+Built by: Kilo (AI Assistant)
+
+========================================
+CURRENT FEATURES (Working)
+========================================
+
+1. HTTP/WebSocket Server (port 19876)
+   - Screen capture via MediaProjection
+   - Screenshot endpoint
+   - Touch: tap, swipe, scroll
+   - Text typing and click-by-text
+   - Navigation: back, home, recents, notifications
+   - TTS: text-to-speech via Google Neural TTS
+   - Microphone streaming over WebSocket
+   - App listing and launching
+   - Shell command execution
+   - Web control panel (browser UI)
+
+2. Live AI Conversation (NEW)
+   - Continuous SpeechRecognizer (no start/stop earcon spam)
+   - Wake word detection: only responds when "Jarvis" is said
+   - NVIDIA Nemotron 3 Nano 30B A3B via NIM API (brain)
+   - OpenClaw personality embedded (SOUL.md, IDENTITY.md, USER.md, MEMORY.md)
+   - Male TTS voice (pitch 0.75, tries to find male English voice)
+   - Barge-in: stops speaking when user starts talking
+   - Tool calling: Jarvis can directly control the phone
+   - Session logging saved to local storage
+
+3. Accessibility Service
+   - Tap at coordinates
+   - Swipe gestures
+   - Type text
+   - Click by text label
+   - Back/Home/Recents navigation
+   - Notification shade
+   - Read screen text
+   - Get UI element tree
+
+========================================
+KNOWN ISSUES & ERRORS
+========================================
+
+1. SSH CLIENT - REMOVED (High Priority)
+   - Tried to implement raw SSH protocol in Java (SSHClient.java)
+   - Was too fragile: SSH binary protocol requires proper key exchange,
+     cipher negotiation, MAC computation, channel management
+   - The app connects from localhost to Termux SSH (port 8022) but
+     implementing full SSH2 protocol from scratch without libraries
+     (like JSch) is extremely complex and error-prone
+   - IMPACT: Personality files are embedded at build time, not read
+     dynamically. When SOUL.md/MEMORY.md changes in OpenClaw, the
+     app needs to be rebuilt.
+   - WORKAROUND: Rebuild the app after personality changes, or
+     have Termux run a simple HTTP server that the app can fetch from.
+
+2. gRPC/NVIDIA ASR - REMOVED
+   - Original implementation used gRPC for Nemotron ASR Streaming
+     and Magpie TTS Flow
+   - Custom GrpcClient.java and ProtobufCodec.java were built
+   - Caused NetworkOnMainThreadException because gRPC HTTP/2
+     handshake happened on Android main thread
+   - IMPACT: Using Android SpeechRecognizer instead of NVIDIA ASR.
+     No Magpie TTS (using Android TTS instead).
+   - The GrpcClient.java and ProtobufCodec.java files still exist
+     in the project but are NOT USED.
+
+3. VAD Engine - NOT USED
+   - VADEngine.java was built but not integrated
+   - SpeechRecognizer handles its own VAD internally
+   - The custom VAD was meant for raw AudioRecord + NVIDIA ASR pipeline
+   - Files remain in project but unused
+
+4. Screen Capture Permission
+   - Requires user to grant permission each time the app starts
+   - No way to persist this across restarts (Android security model)
+
+5. Accessibility Service
+   - User must manually enable in Android Settings > Accessibility
+   - Cannot be auto-enabled (Android security model)
+
+6. NVIDIA API Key
+   - Must be configured manually in the app
+   - Stored in SharedPreferences (not encrypted)
+   - If key expires or is revoked, app will get API errors
+
+7. SpeechRecognizer Limitations
+   - Has its own timeout (typically 5-10 seconds of silence)
+   - Results come only after user stops speaking (not streaming)
+   - No partial/final results distinction for wake word
+   - Can't control the VAD behavior
+
+8. TTS Voice Quality
+   - Android's built-in TTS is somewhat robotic even at low pitch
+   - Magpie TTS would be much better but requires gRPC (unresolved)
+   - Male voice selection depends on installed TTS engines
+
+========================================
+FEATURES I COULD NOT IMPLEMENT
+========================================
+
+1. DYNAMIC PERSONALITY LOADING
+   WHY: App sandbox prevents cross-app file access (Termux vs OpenClaw Hands).
+   SSH client implementation from scratch was too complex. Would need JSch
+   library (adds dependency + build complexity) or a Termux HTTP server.
+
+2. NEMOTON ASR STREAMING (Real-time Speech-to-Text)
+   WHY: Requires gRPC over HTTP/2 with TLS. Android's built-in HTTP client
+   doesn't support HTTP/2 for custom gRPC. Implementing gRPC from scratch
+   in Java (without protobuf/grpc-java libraries) is extremely complex.
+   SOLUTION USED: Android SpeechRecognizer (works but with earcons and timeouts)
+
+3. MAGPIE TTS FLOW (Premium Voice Synthesis)
+   WHY: Same gRPC issue as ASR. The NVIDIA NIM endpoint for Magpie TTS
+   uses gRPC, not REST API.
+   SOLUTION USED: Android TTS with pitch adjustment
+
+4. NETWORK SCANNING FOR TERMX
+   WHY: Scanning all IPs on the network is slow (30+ seconds) and unreliable.
+   The phone's IP changes depending on WiFi network.
+   PARTIAL SOLUTION: nmap works from build server, but the app itself
+   can't easily scan from within Android without root.
+
+5. CONTINUOUS STREAMING LLM RESPONSES
+   WHY: NVIDIA NIM Nemotron 3 Nano supports streaming (SSE) but combining
+   streaming LLM with TTS sentence-by-sentence adds significant complexity.
+   The current implementation waits for the full LLM response before speaking.
+   The streaming code exists in NvidiaLLMClient but is not called.
+
+6. PROPER BARGE-IN WITH AUDIO ECHO CANCELLATION
+   WHY: When the TTS audio plays through the speaker, the microphone picks
+   it up and SpeechRecognizer may transcribe the AI's own speech. This causes
+   feedback loops. Proper AEC (Acoustic Echo Cancellation) requires low-level
+   audio processing (WebRTC, Speex) which is complex to integrate.
+
+7. PERSISTENT MEMORY SYNC WITH OPENCLAW
+   WHY: The app saves session logs locally but can't reliably write to
+   Termux's filesystem. The SSH approach failed. Would need either:
+   - A file sharing mechanism (shared SD card storage)
+   - A Termux HTTP server that accepts POST requests
+   - ADB push from the build server (already works)
+
+========================================
+HOW TO UPDATE PERSONALITY FILES
+========================================
+
+When SOUL.md, MEMORY.md, or other OpenClaw files change:
+
+Option 1 - Rebuild from build server (this machine):
+  sshpass -p '1234' ssh -p 8022 u0_a428@192.168.1.108 "cat SOUL.md" > /tmp/new_soul.md
+  Then update OpenClawPersonality.java and rebuild.
+
+Option 2 - From Termux, set up an HTTP server:
+  cd ~/.openclaw/.openclaw/workspace
+  python3 -m http.server 8888
+  Then the app can fetch files from http://localhost:8888/SOUL.md
+
+Option 3 - Create a Termux task that pushes files:
+  termux-open /path/to/APK
+
+========================================
+FILES IN THIS PROJECT
+========================================
+
+Java Sources:
+  MainActivity.java          - Main UI with Live AI button
+  ControlService.java        - HTTP/WebSocket server
+  ScreenCapture.java         - Screen capture via MediaProjection
+  ScreenStreamService.java   - Foreground service for screen streaming
+  OpenClawAccessibilityService.java - Touch/type/navigation control
+  TTSEngine.java             - Google TTS wrapper
+  MicStreamer.java            - Microphone WebSocket streaming
+  WebPanel.java              - Browser-based control panel
+  LiveConversationService.java  - Live AI orchestrator (MAIN NEW FILE)
+  NvidiaLLMClient.java       - NVIDIA Nemotron 3 Nano REST client
+  NvidiaASRClient.java       - NVIDIA ASR gRPC client (UNUSED)
+  NvidiaTTSClient.java       - NVIDIA Magpie TTS gRPC client (UNUSED)
+  GrpcClient.java            - HTTP/2 gRPC client (UNUSED)
+  ProtobufCodec.java         - Protobuf wire format (UNUSED)
+  VADEngine.java             - Voice Activity Detection (UNUSED)
+  OpenClawPersonality.java   - Embedded personality from OpenClaw files
+
+Config:
+  AndroidManifest.xml        - App manifest
+  build.sh                   - Build script
+  scripts/phone.sh           - Termux bridge script
+
+Resources:
+  res/layout/activity_main.xml
+  res/values/strings.xml
+  res/values/styles.xml
+  res/xml/accessibility_config.xml
+  res/drawable/ic_launcher.xml
+
+========================================
+OPENCLAW FILES EMBEDDED
+========================================
+
+SOUL.md - Personality core (be genuine, have opinions, earn trust)
+IDENTITY.md - Jarvis, polite butler, Robot emoji
+USER.md - Moses Kamau, Sir, Africa/Nairobi timezone
+MEMORY.md - History, capabilities, budget constraints
+TOOLS.md - Skills and gateway restart procedure
+memory/2026-03-30.md - Today's events (Samsung SIC, Ephy setup)
+
+========================================

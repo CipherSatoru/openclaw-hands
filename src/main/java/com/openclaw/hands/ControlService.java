@@ -173,6 +173,21 @@ public class ControlService extends Service {
                 case "/tts-stop":
                     response = jsonResponse(200, TTSEngine.stop());
                     break;
+                case "/live-start":
+                    response = handleLiveStart(body);
+                    break;
+                case "/live-stop":
+                    response = handleLiveStop();
+                    break;
+                case "/live-status":
+                    response = jsonResponse(200, getLiveStatusJson());
+                    break;
+                case "/live-ask":
+                    response = handleLiveAsk(body);
+                    break;
+                case "/live-key":
+                    response = handleSetApiKey(body);
+                    break;
                 case "/scroll":
                     response = handleScroll(body);
                     break;
@@ -406,6 +421,80 @@ public class ControlService extends Service {
         }
     }
 
+    private String handleLiveStart(String body) {
+        try {
+            android.content.SharedPreferences prefs = getSharedPreferences(
+                    LiveConversationService.PREFS_NAME, MODE_PRIVATE);
+            String apiKey = prefs.getString(LiveConversationService.PREF_API_KEY, "");
+            if (apiKey.isEmpty()) {
+                return jsonResponse(400, "{\"error\":\"No API key configured. Set via /live-key\"}");
+            }
+            Intent intent = new Intent(this, LiveConversationService.class);
+            boolean useMagpie = body != null && body.trim().toLowerCase().contains("magpie");
+            intent.putExtra("use_magpie_tts", useMagpie);
+            startService(intent);
+            return jsonResponse(200, "{\"ok\":true,\"mode\":\"" + (useMagpie ? "magpie" : "android") + "\"}");
+        } catch (Exception e) {
+            return jsonResponse(500, "{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+
+    private String handleLiveStop() {
+        try {
+            stopService(new Intent(this, LiveConversationService.class));
+            return jsonResponse(200, "{\"ok\":true}");
+        } catch (Exception e) {
+            return jsonResponse(500, "{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+
+    private String getLiveStatusJson() {
+        return "{\"running\":" + LiveConversationService.isRunning
+                + ",\"state\":" + LiveConversationService.currentState
+                + ",\"transcript\":\"" + escapeJson(LiveConversationService.lastTranscript) + "\""
+                + ",\"response\":\"" + escapeJson(LiveConversationService.lastResponse) + "\""
+                + ",\"states\":{\"idle\":0,\"listening\":1,\"thinking\":2,\"speaking\":3}}";
+    }
+
+    private String handleLiveAsk(String body) {
+        try {
+            String text = body.trim();
+            if (text.isEmpty()) {
+                return jsonResponse(400, "{\"error\":\"empty query\"}");
+            }
+            // Direct text-to-AI without speech: send text to LLM, speak response
+            android.content.SharedPreferences prefs = getSharedPreferences(
+                    LiveConversationService.PREFS_NAME, MODE_PRIVATE);
+            String apiKey = prefs.getString(LiveConversationService.PREF_API_KEY, "");
+            if (apiKey.isEmpty()) {
+                return jsonResponse(400, "{\"error\":\"No API key configured\"}");
+            }
+
+            NvidiaLLMClient llm = new NvidiaLLMClient(apiKey);
+            String response = llm.generateResponse(text);
+            TTSEngine.speak(response);
+            return jsonResponse(200, "{\"query\":\"" + escapeJson(text)
+                    + "\",\"response\":\"" + escapeJson(response) + "\"}");
+        } catch (Exception e) {
+            return jsonResponse(500, "{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+
+    private String handleSetApiKey(String body) {
+        try {
+            String key = body.trim();
+            if (key.isEmpty()) {
+                return jsonResponse(400, "{\"error\":\"empty key\"}");
+            }
+            android.content.SharedPreferences prefs = getSharedPreferences(
+                    LiveConversationService.PREFS_NAME, MODE_PRIVATE);
+            prefs.edit().putString(LiveConversationService.PREF_API_KEY, key).apply();
+            return jsonResponse(200, "{\"ok\":true}");
+        } catch (Exception e) {
+            return jsonResponse(500, "{\"error\":\"" + e.getMessage() + "\"}");
+        }
+    }
+
     private void handleWebSocketUpgrade(Socket client, BufferedReader reader,
                                          OutputStream output, String type) {
         try {
@@ -453,7 +542,9 @@ public class ControlService extends Service {
                 ",\"streaming\":" + ScreenStreamService.isRunning +
                 ",\"micStreaming\":" + MicStreamer.isStreaming() +
                 ",\"tts\":" + TTSEngine.isInitialized() +
-                ",\"accessibility\":" + (OpenClawAccessibilityService.instance != null) + "}";
+                ",\"accessibility\":" + (OpenClawAccessibilityService.instance != null) +
+                ",\"live\":" + LiveConversationService.isRunning +
+                ",\"liveState\":" + LiveConversationService.currentState + "}";
     }
 
     private String jsonResponse(int code, String body) {

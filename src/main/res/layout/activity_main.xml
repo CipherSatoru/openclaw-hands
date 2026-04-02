@@ -13,7 +13,7 @@
         android:textSize="24sp"
         android:textStyle="bold"
         android:textColor="#FF2196F3"
-        android:layout_marginBottom="8dp" />
+        android:layout_marginBottom="4dp" />
 
     <TextView
         android:id="@+id/statusText"
@@ -32,7 +32,7 @@
         android:textSize="14sp"
         android:textColor="#FF666666"
         android:gravity="center"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginBottom="12dp" />
 
     <TextView
         android:id="@+id/streamStatusText"
@@ -41,45 +41,122 @@
         android:text="Stream: Off"
         android:textSize="14sp"
         android:gravity="center"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginBottom="12dp" />
 
     <Button
         android:id="@+id/toggleServerBtn"
-        android:layout_width="200dp"
+        android:layout_width="220dp"
         android:layout_height="48dp"
-        android:text="Start Server"
+        android:text="@string/start_server"
         android:layout_marginBottom="8dp" />
 
     <Button
         android:id="@+id/toggleStreamBtn"
-        android:layout_width="200dp"
+        android:layout_width="220dp"
         android:layout_height="48dp"
-        android:text="Start Screen Stream"
+        android:text="@string/start_stream"
         android:layout_marginBottom="8dp"
         android:enabled="false" />
 
     <Button
         android:id="@+id/accessibilityBtn"
-        android:layout_width="200dp"
+        android:layout_width="220dp"
         android:layout_height="48dp"
-        android:text="Enable Accessibility"
+        android:text="@string/enable_accessibility"
         android:layout_marginBottom="16dp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#FFE0E0E0"
+        android:layout_marginBottom="12dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/live_ai_title"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:textColor="#FF4CAF50"
+        android:layout_marginBottom="4dp" />
+
+    <TextView
+        android:id="@+id/liveStatusText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/live_status_idle"
+        android:textSize="14sp"
+        android:gravity="center"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:id="@+id/liveTranscriptText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textSize="13sp"
+        android:textColor="#FF888888"
+        android:gravity="center"
+        android:layout_marginBottom="4dp" />
+
+    <TextView
+        android:id="@+id/liveResponseText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textSize="13sp"
+        android:textColor="#FF4CAF50"
+        android:gravity="center"
+        android:layout_marginBottom="8dp" />
+
+    <Button
+        android:id="@+id/toggleLiveBtn"
+        android:layout_width="220dp"
+        android:layout_height="52dp"
+        android:text="@string/start_live"
+        android:layout_marginBottom="8dp"
+        android:background="#FF4CAF50"
+        android:textColor="#FFFFFFFF" />
+
+    <CheckBox
+        android:id="@+id/magpieTtsCheckbox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/use_magpie_tts"
+        android:layout_marginBottom="8dp" />
+
+    <Button
+        android:id="@+id/configApiKeyBtn"
+        android:layout_width="220dp"
+        android:layout_height="40dp"
+        android:text="@string/config_api_key"
+        android:layout_marginBottom="12dp" />
+
+    <TextView
+        android:id="@+id/apiKeyStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textSize="12sp"
+        android:gravity="center"
+        android:textColor="#FFFF8800"
+        android:layout_marginBottom="8dp" />
 
     <TextView
         android:id="@+id/accessibilityStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Accessibility: Not Enabled"
-        android:textSize="14sp"
+        android:textSize="13sp"
         android:gravity="center"
         android:textColor="#FFFF0000"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginBottom="12dp" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Connect from Termux or any browser on the same network"
-        android:textSize="12sp"
+        android:text="@string/connect_hint"
+        android:textSize="11sp"
         android:gravity="center"
         android:textColor="#FF999999" />
 
